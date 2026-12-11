@@ -1,8 +1,8 @@
 # 扩展样本集
 
-本目录是为 [yuku](https://github.com/yuku-toolchain/yuku) parser 的 AST 节点频率与节点布局研究构建的代表性真实代码语料。连同本仓库官方的 4 份基准文件（`main` 分支根目录的 `typescript.js`、`checker.ts`、`react.js`，以及 `lib-dom` 分支的 `lib.dom.d.ts`），全套语料共 30 份文件：官方 4 份加上本目录 26 份——25 份样本和 1 个生成脚本 [`generators/gen_pd_dense.ts`](generators/gen_pd_dense.ts)。其中 `class-dense.js` 与 `pd-dense.ts` 是合成对照，其余 23 份全部来自流行的开源项目。
+本目录是为 [yuku](https://github.com/yuku-toolchain/yuku) parser 的 AST 节点频率与节点布局研究构建的代表性真实代码语料。连同本仓库官方的 4 份基准文件（`main` 分支根目录的 `typescript.js`、`checker.ts`、`react.js`，以及 `lib-dom` 分支的 `lib.dom.d.ts`），全套语料共 31 份文件：官方 4 份加上本目录 27 份——26 份样本和 1 个生成脚本 [`generators/gen_pd_dense.ts`](generators/gen_pd_dense.ts)。其中 `class-dense.js` 与 `pd-dense.ts` 是合成对照，其余 24 份全部来自流行的开源项目。
 
-25 份样本合计 30,247,422 字节源码、4,657,486 个 AST 节点（由 yuku parser 0.10.2 统计）。
+26 份样本合计 30,440,499 字节源码（本次逐文件重新累加）。AST 节点数合计未重算：原有 25 份合计 4,657,486 个（由 yuku parser 0.10.2 统计），新增 `binder.ts` 的节点数未统计。
 
 [`MANIFEST.md`](MANIFEST.md) 是权威构建记录：精确来源与版本、文件构成、逐份剔除记录、解析验证方法。本 README 是同一信息的摘要。
 
@@ -16,18 +16,19 @@
 - **模块形态**——ESM 产生 `import`/`export` 声明；CJS/UMD 以 `require` 调用、`module.exports` 赋值和包装 IIFE 的表达式形态出现。
 - **注释密度**——注释不是 AST 节点，但注释附着是节点 span 的近全量消费者，因此两个极端（手写库与 minified）都要在场。
 - **TS 类型技巧密度**——复杂泛型、条件类型、映射类型（zod、ts-pattern、effect）。
-- **领域形态**——polyfill（core-js）、业务应用（Ghost、opencode）、国际化（formatjs、i18next）、编译器/解析器项目自身（tsc checker、AssemblyScript、Babel、Acorn）、正则与数据字面量密集（highlight.js 语言定义）。
+- **领域形态**——polyfill（core-js）、业务应用（Ghost、opencode）、国际化（formatjs、i18next）、编译器/解析器项目自身（tsc checker/binder、AssemblyScript、Babel、Acorn）、正则与数据字面量密集（highlight.js 语言定义）。
 
 两份合成样本的作用是把单一变量推到真实项目不会出现的极限密度：`class-dense.js` 对应 `class`，`pd-dense.ts` 对应 `property_definition`。
 
 ## 样本总表
 
-全部样本经 yuku 0.10.2 解析验证（`sourceType: "module"`，按扩展名选语言），零诊断；CJS 样本在 module 模式下同样零诊断。AST 节点数由 yuku parser 统计，验证方法见 `MANIFEST.md`。
+全部样本中，除新增的 `binder.ts`（本次未重测）外，均经 yuku 0.10.2 解析验证（`sourceType: "module"`，按扩展名选语言），零诊断；CJS 样本在 module 模式下同样零诊断。AST 节点数由 yuku parser 统计，验证方法见 `MANIFEST.md`。
 
 | 文件 | 来源（精确版本） | License | 字节数 | AST 节点数 | 语言 | 代表性形态 |
 |---|---|---|---:|---:|---|---|
 | `angular-all.mjs` | npm `@angular/{animations,common,compiler,core,forms,platform-browser,router}` 20.3.31（fesm2022 产物） | MIT | 2,078,126 | 204,032 | JS（ESM） | 编译成 fesm 的 OOP 框架：class 密集、decorator 已擦除 |
 | `antd-components.tsx` | `ant-design/ant-design` @ `316e9d33`（6.6.5） | MIT | 232,806 | 30,164 | TSX | 组件库；语料中 `jsx_*` 节点的唯一来源 |
+| `binder.ts` | `microsoft/TypeScript` v5.3.3（`src/compiler/binder.ts`） | Apache-2.0 | 193,077 | 未统计 | TS | tsc 前端 binder：巨型函数 + 查找表分派；oxc 基准集中吞吐最高的 TS 文件⁹ |
 | `checker516.ts` | `microsoft/TypeScript` v5.1.6（`src/compiler/checker.ts`） | Apache-2.0 | 2,851,839 | 255,942 | TS | tsc 编译器源码：手写函数式 TS，类型与实现混合 |
 | `class-dense.js` | 合成对照（见脚注 8） | —（合成） | 5,776,910 | 1,350,001 | JS | `class` 极限密度（30,000 个 class，占 2.22%），对照组 |
 | `core-js.js` | npm `core-js@3.50.0` | MIT | 889,310 | 108,873 | JS（CJS） | polyfill：老派 JS、环境探测与兼容 trick |
@@ -62,6 +63,7 @@
 6. 有尺寸上限的样本按路径字典序累积收录至目标值：`effect-src.ts`（139+ 个候选中收 25 个，1.5MB）、`opencode.ts`（143 个，1.0MB）、`highlightjs-languages.js`（386 个中收 215 个，1MB）、`ghost-server.js`（1.5MB）、`ref-assemblyscript.ts`（1.5MB）。反之，`antd-components.tsx`（232.8KB）与 `formatjs-icu.ts`（87.6KB）低于目标值，是因为选定源码树里符合条件的代码就这么多；`nest-core.ts`（515KB）已是 `packages/core` 全量。
 7. `core-js.js` 有意收入 `modules/es.regexp.test.js`：它虽匹配 `*.test.*` 排除模式，但实为 `RegExp.prototype.test` 的 polyfill 模块而非测试文件。
 8. `class-dense.js` 为临时生成、未保留生成脚本，形态：30,000 个 class `C0..C29999`，各 `extends BaseN`，带 constructor、一个普通方法、一个 static 方法、一个 getter。`pd-dense.ts` 是同思路的 TS 版：16,000 个 class × 2 个字段，字段在十种 modifier 组合（`static`/`readonly`/`private`/`protected`/`public`/`accessor`/`?`/`!`，部分带 decorator 或初始化表达式）中轮换；生成脚本见 [`generators/gen_pd_dense.ts`](generators/gen_pd_dense.ts)（`bun generators/gen_pd_dense.ts 16000 2 pd-dense.ts`）。
+9. `binder.ts` 为单文件样本，直接取自 microsoft/TypeScript v5.3.3 的 `src/compiler/binder.ts`，未拼接、未修改；经 oxc 基准文件集（[`TestFiles::minimal()`](https://github.com/oxc-project/oxc/blob/main/tasks/common/src/test_file.rs)）收录，SHA-256 `91bb31d3cd2a26e87a4890efbd2b39263ee314e2ba6a63a42d4825ae695bf90c`（与 jsdelivr/gh raw 双源核对一致）。选样原因：oxc SIMD lexer 在该文件上达到其基准集的最高吞吐，用于跨工具链对照。
 
 ## 构建方式
 

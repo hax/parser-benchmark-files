@@ -32,7 +32,7 @@
 | `ref-babel.ts` | 本地 `reference/babel` @ `a946b816` | 70 | 1,021,539 | 通过（ts） | 128,996 | 大型 monorepo 的解析器/遍历器源码 |
 | `ref-acorn.js` | 本地 `reference/acorn` @ `5bd50cd7`（8.18.0） | 20 | 218,480 | 通过（js） | 31,537 | 小型手写解析器 |
 
-两批合计 19 份，13,332,469 字节，1,623,520 个 AST 节点。全部在 module 模式、对应 lang 下零诊断通过。
+两批合计 19 份，13,332,469 字节，1,613,520 个 AST 节点。全部在 module 模式、对应 lang 下零诊断通过。
 
 ## 各语料明细（第一批）
 
@@ -151,3 +151,17 @@
 - 第一批：直接解析拼接后的语料文件，检查零诊断，节点数经 `walk()` 统计。各份解析耗时（wasm 单次）：16.6 / 5.8 / 3.1 / 4.1 / 11.1 / 5.6 ms（顺序同总表）。
 - 第二批：先逐文件解析（失败文件剔除并记录，失败率 >1% 的语料在明细中说明原因），再解析拼接后的语料文件确认零诊断，节点数经 `walk()` 统计。各份解析耗时（wasm 单次）：vue 13.2 / zod 15.5 / ts-pattern 1.3 / effect 11.6 / core-js 15.3 / opencode 9.7 / ghost 22.2 / highlightjs 4.6 / formatjs 0.9 / i18next 0.8 / assemblyscript 12.0 / babel 9.2 / acorn 1.8 ms。
 - 顺带产出：本批新拉取的文件树（vue 的 packages/shared、effect、opencode、ghost）已按 `../per-file/` 的既定规则补入逐文件分布数据集（`../per-file/files.jsonl` 由 1,824 行扩到 4,153 行，`stats.json` 与 `summary.md` 已重算；扩充后样本 4,153 文件、30.5MB，u16 小文件模式覆盖率为文件数 98.87%、字节 63.68%、节点 77.67%）。
+
+## 追加样本（1 份，2026-12-11）
+
+本节记录后续追加的 `binder.ts`，不改变上文前两批 19 份的构建记录与合计。
+
+| 语料 | 来源与精确版本 | 文件数 | 字节数 | 解析验证 | AST 节点数 | 代表性维度 |
+|---|---|---:|---:|---|---:|---|
+| `binder.ts` | `microsoft/TypeScript` v5.3.3（`src/compiler/binder.ts`） | 1 | 193,077 | 未重测 | 未统计 | tsc 前端 binder：巨型函数 + 查找表分派；oxc 基准集中吞吐最高的 TS 文件 |
+
+- 来源：microsoft/TypeScript 上游 tag `v5.3.3` 的 `src/compiler/binder.ts`，经 oxc 基准文件集（[`TestFiles::minimal()`](https://github.com/oxc-project/oxc/blob/main/tasks/common/src/test_file.rs)）收录。单文件直接复制，未拼接、未改动。
+- 校验：SHA-256 `91bb31d3cd2a26e87a4890efbd2b39263ee314e2ba6a63a42d4825ae695bf90c`（与 jsdelivr/gh raw 双源核对一致），字节数 193,077。
+- License：Apache-2.0。
+- 语言与形态：TS（手写编译器前端，含大量类型标注与泛型调用）；binder 以巨型函数和 switch/查找表分派为主，与函数式风格的 `checker516.ts` 形成对照。
+- 合计：追加后本目录 26 份样本合计 30,440,499 字节（逐文件累加）；AST 节点数合计未重算——原有 25 份的 4,657,486 个不变，`binder.ts` 的节点数待用同一 yuku parser 版本补测。前两批 19 份的合计仍为 13,332,469 字节。
